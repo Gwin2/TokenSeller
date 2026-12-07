@@ -24,14 +24,18 @@ jobs:
           REPOSITORY: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          labels=$(gh api "repos/$REPOSITORY/issues/$PR_NUMBER/labels" --jq '.[].name')
-          for prefix in area: priority: complexity:; do
-            count=$(printf '%s\n' "$labels" | grep -c "^$prefix" || true)
-            if [ "$prefix" = area: ] && [ "$count" -ge 1 ]; then continue; fi
-            if [ "$prefix" != area: ] && [ "$count" -eq 1 ]; then continue; fi
-            echo "::error::Expected at least one area and exactly one priority and complexity label"
-            exit 1
+          for attempt in $(seq 1 12); do
+            labels=$(gh api "repos/$REPOSITORY/issues/$PR_NUMBER/labels" --jq '.[].name')
+            areas=$(printf '%s\n' "$labels" | grep -c '^area:' || true)
+            priorities=$(printf '%s\n' "$labels" | grep -c '^priority:' || true)
+            complexities=$(printf '%s\n' "$labels" | grep -c '^complexity:' || true)
+            if [ "$areas" -ge 1 ] && [ "$priorities" -eq 1 ] && [ "$complexities" -eq 1 ]; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 12 ]; then sleep 5; fi
           done
+          echo "::error::Expected at least one area and exactly one priority and complexity label"
+          exit 1
 
   verify:
     name: Verify (${{ matrix.os }})
