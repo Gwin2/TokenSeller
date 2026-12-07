@@ -1,5 +1,8 @@
 # TokenSeller
 
+[![CI](https://github.com/Gwin2/TokenSeller/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Gwin2/TokenSeller/actions/workflows/ci.yml)
+[![Релиз](https://img.shields.io/github/v/release/Gwin2/TokenSeller?label=release)](https://github.com/Gwin2/TokenSeller/releases/latest)
+
 Локальный русскоязычный терминал для анализа Binance Spot, ручного портфеля, проверки стратегий и бумажной торговли. Первая версия не подключает торговые ключи и не отправляет реальные ордера.
 
 ## Требования
@@ -27,6 +30,10 @@ npm start
 ```
 
 Production-сервер раздаёт `dist/` и локальный API на `http://127.0.0.1:4173`. Порт можно задать переменной `PORT`.
+
+## Выпуски
+
+Для тега vX.Y.Z GitHub Actions проверяет приложение на Ubuntu и Windows, собирает архив с готовым интерфейсом и локальным сервером, добавляет SHA-256 и публикует выпуск с заметками из docs/releases/vX.Y.Z.md. Тег выпуска должен указывать на коммит в main. Метки задач и PR описаны в [.github/LABELS.md](.github/LABELS.md).
 
 ## Локальные данные
 

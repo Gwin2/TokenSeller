@@ -1,0 +1,35 @@
+name: Ошибка
+description: Сообщить о воспроизводимой ошибке
+labels: ["bug"]
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Как воспроизвести
+      placeholder: Шаги, ожидаемый и фактический результат
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Область
+      options: [market, portfolio, strategy, paper, ui, backend, ci, docs, release]
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Приоритет
+      options: [P0, P1, P2, P3]
+    validations:
+      required: true
+  - type: dropdown
+    id: complexity
+    attributes:
+      label: Сложность
+      options: [S, M, L, XL]
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: "После создания задачи назначьте соответствующие метки area:*, priority:* и complexity:*."
