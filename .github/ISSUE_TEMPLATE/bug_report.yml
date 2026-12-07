@@ -32,4 +32,4 @@ body:
       required: true
   - type: markdown
     attributes:
-      value: "После создания задачи назначьте соответствующие метки area:*, priority:* и complexity:*."
+      value: "Метки area:*, priority:* и complexity:* будут назначены автоматически по выбранным значениям."
