@@ -80,7 +80,7 @@ jobs:
           npm ci
           npm run build
           mkdir release
-          files=(dist server src tests scripts docs .github index.html package.json package-lock.json README.md tsconfig.json vite.config.ts vitest.config.ts install.cmd install.sh)
+          files=(dist public server src tests scripts docs .github index.html package.json package-lock.json README.md tsconfig.json vite.config.ts vitest.config.ts install.cmd install.sh)
           tar -czf "release/TokenSeller-$GITHUB_REF_NAME.tar.gz" "${files[@]}"
           zip -qr "release/TokenSeller-$GITHUB_REF_NAME.zip" "${files[@]}"
           cd release
