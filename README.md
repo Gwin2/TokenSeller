@@ -7,8 +7,8 @@
 
 ## Требования
 
-- Node.js 22.11 или новее
-- npm
+- Для запуска без Docker: Node.js 22.11 или новее и npm
+- Для запуска в контейнере: Docker Desktop
 - Интернет для получения публичных котировок и свечей Binance Spot
 
 ## Запуск разработки
@@ -30,6 +30,17 @@ npm start
 ```
 
 Production-сервер раздаёт `dist/` и локальный API на `http://127.0.0.1:4173`. Порт можно задать переменной `PORT`.
+
+## Docker Desktop
+
+Из корня проекта соберите образ и запустите контейнер:
+
+```powershell
+docker build -t tokenseller:0.1.3 .
+docker run -d --name tokenseller --restart unless-stopped -p 127.0.0.1:4173:4173 --mount source=tokenseller-data,target=/app/data tokenseller:0.1.3
+```
+
+Откройте <http://127.0.0.1:4173>. Контейнер виден в Docker Desktop; SQLite хранится в томе `tokenseller-data` и сохраняется при перезапуске. Команды управления: `docker stop tokenseller`, `docker start tokenseller`, `docker logs tokenseller`. Порт доступен только на этом компьютере. Node.js на компьютере для этого способа не нужен.
 
 ## Выпуски
 

@@ -153,7 +153,7 @@ function startServer() {
   const api = createApiHandler();
   const server = createServer((request, response) => api(request, response, () => serveStatic(root, request, response)));
   const port = Number(process.env.PORT ?? 4173);
-  server.listen(port, '127.0.0.1', () => {
+  server.listen(port, process.env.TOKENSELLER_HOST ?? '127.0.0.1', () => {
     process.stdout.write(`TokenSeller is available at http://127.0.0.1:${port}\n`);
   });
   const close = () => server.close(() => {
