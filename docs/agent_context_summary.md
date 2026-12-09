@@ -1,9 +1,7 @@
 # Контекст агента
 
-- Готовится `v0.1.3`: Docker Desktop, локальная публикация порта, постоянный SQLite-том, CI smoke-проверка контейнера.
-- Релиз `v0.1.2` опубликован после PR #11 в `dev` и PR #12 в `main`; фирменный SVG favicon включён в `dist/` и `public/`.
-- TokenSeller — локальный терминал Binance Spot с ручным портфелем, JSON-стратегиями, бэктестом и paper-счетами; реальные ордера, ключи биржи и ML не поддерживаются.
-- Сохранены `backup/pre-restructure`, аудиты истории и выпуски `v0.1.0`/`v0.1.1`.
-- CI на Ubuntu, Windows и macOS проверяет TypeScript, 30 тестов, сборку и аудит зависимостей; PR требуют метки `area:*`, `priority:*`, `complexity:*`.
-- GitHub Release `v0.1.2` содержит ZIP, TAR.GZ и `SHA256SUMS`; суммы совпали, наборы из 53 файлов одинаковы, favicon в обоих архивах идентичен.
-- Локально favicon проверен в браузере, сервер отдал HTTP 200 и `image/svg+xml`. Установка пакета `v0.1.2` на целевых ОС вручную не проверялась; CI прошёл на Ubuntu, Windows и macOS.
+- TokenSeller — локальный терминал Binance Spot с портфелем, JSON-стратегиями, бэктестом и paper-счетами; реальные ордера, ключи биржи и ML не поддерживаются.
+- `v0.1.3` включён в `main` через PR #15 после PR #14 в `dev`; сохранены `backup/pre-restructure`, аудиты истории и предыдущие выпуски.
+- Docker Desktop: образ `tokenseller:0.1.3`, контейнер `tokenseller` на `127.0.0.1:4173`, SQLite в томе `tokenseller-data`; проверены браузер, API и `docker restart`.
+- CI на Ubuntu, Windows и macOS проверяет TypeScript, 30 тестов, сборку и аудит; Docker job собирает образ и проверяет API. PR требуют метки `area:*`, `priority:*`, `complexity:*`.
+- GitHub Release `v0.1.3` содержит ZIP, TAR.GZ и `SHA256SUMS`; скачанные суммы совпали, наборы из 56 файлов одинаковы, Dockerfile и .dockerignore входят в оба архива.
