@@ -1,5 +1,5 @@
 import { fetchCandles } from '../domain/market';
-import type { AppState } from '../domain/state';
+import type { AppState, StateChange } from '../domain/state';
 import { runBacktest } from '../domain/backtest';
 import type { BacktestResult } from '../domain/backtest';
 import { exportStrategyJson, parseStrategyJson, validateStrategy } from '../domain/strategy';
@@ -36,7 +36,7 @@ function readSavedStrategies(state: AppState): Strategy[] {
 export function createStrategyView(
   container: HTMLElement,
   initialState: AppState,
-  onStateChange: (state: AppState) => Promise<void>,
+  onStateChange: (change: StateChange) => Promise<AppState>,
 ) {
   let state = initialState;
   let lastResult: BacktestResult | undefined;
@@ -81,7 +81,7 @@ export function createStrategyView(
 
   function render() {
     const saved = readSavedStrategies(state);
-    let active = saved.find((strategy) => strategy.id === selectedId) ?? saved[0];
+    const active = saved.find((strategy) => strategy.id === selectedId) ?? saved[0];
     selectedId = active?.id ?? '';
     const strategyText = active ? exportStrategyJson(active) : exportStrategyJson(defaultStrategy());
     container.innerHTML = `
@@ -159,12 +159,11 @@ export function createStrategyView(
   async function saveStrategy() {
     try {
       const strategy = currentStrategy();
-      const saved = readSavedStrategies(state).filter((item) => item.id !== strategy.id);
-      const next = { ...state, strategies: [...saved, strategy] };
-      const response = await fetch('/api/state', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(next) });
-      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error ?? 'Не удалось сохранить стратегию');
-      state = await response.json() as AppState;
-      await onStateChange(state);
+      state = await onStateChange((current) => ({
+        ...current,
+        strategies: [...readSavedStrategies(current).filter((item) => item.id !== strategy.id), strategy],
+      }));
+      if (!container.isConnected) return;
       selectedId = strategy.id;
       showMessage(`Сохранено локально: «${strategy.name}».`);
       render();
@@ -176,11 +175,11 @@ export function createStrategyView(
     const strategy = readSavedStrategies(state).find((item) => item.id === selectedId);
     if (!strategy) return;
     try {
-      const next = { ...state, strategies: readSavedStrategies(state).filter((item) => item.id !== selectedId) };
-      const response = await fetch('/api/state', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(next) });
-      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error ?? 'Не удалось удалить стратегию');
-      state = await response.json() as AppState;
-      await onStateChange(state);
+      state = await onStateChange((current) => ({
+        ...current,
+        strategies: readSavedStrategies(current).filter((item) => item.id !== strategy.id),
+      }));
+      if (!container.isConnected) return;
       selectedId = readSavedStrategies(state)[0]?.id ?? '';
       lastResult = undefined;
       render();
