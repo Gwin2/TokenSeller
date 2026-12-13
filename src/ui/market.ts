@@ -19,9 +19,9 @@ export function createMarketView(
   let selectedSymbol = state.watchlist[0] ?? 'BTCUSDT';
   let interval = '1h';
   let candles: Candle[] = [];
-  let feeds = new Map<string, () => void>();
-  let tickers = new Map<string, MarketTicker>();
-  let statuses = new Map<string, FeedState>();
+  const feeds = new Map<string, () => void>();
+  const tickers = new Map<string, MarketTicker>();
+  const statuses = new Map<string, FeedState>();
   let chartRequest = 0;
   let showSma = true;
   let showEma = true;

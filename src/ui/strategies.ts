@@ -81,7 +81,7 @@ export function createStrategyView(
 
   function render() {
     const saved = readSavedStrategies(state);
-    let active = saved.find((strategy) => strategy.id === selectedId) ?? saved[0];
+    const active = saved.find((strategy) => strategy.id === selectedId) ?? saved[0];
     selectedId = active?.id ?? '';
     const strategyText = active ? exportStrategyJson(active) : exportStrategyJson(defaultStrategy());
     container.innerHTML = `

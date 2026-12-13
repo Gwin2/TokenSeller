@@ -196,11 +196,9 @@ export function advancePaperAccount(accountInput: PaperAccount, closedCandles: C
   let quoteBalance = account.quoteBalance;
   let position = account.position ? { ...account.position } : null;
   let pendingAction = account.pendingAction;
-  let lastProcessedCloseTime = account.lastProcessedCloseTime;
-  let lastClose = account.lastClose;
   let totalCosts = account.totalCosts;
-  let status: PaperAccount['status'] = 'running';
-  let pauseReason: string | null = null;
+  const status: PaperAccount['status'] = 'running';
+  const pauseReason: string | null = null;
   let processed = 0;
 
   for (let index = historyStart; index < all.length; index += 1) {
@@ -253,12 +251,9 @@ export function advancePaperAccount(accountInput: PaperAccount, closedCandles: C
       if (ledger.length > PAPER_LEDGER_LIMIT) ledger.shift();
       position = null;
     }
-    pendingAction = null;
     pendingAction = position
       ? (signals.exitAt(index) ? 'exit' : null)
       : (signals.entryAt(index) ? 'entry' : null);
-    lastProcessedCloseTime = candle.closeTime;
-    lastClose = candle.close;
     processed += 1;
   }
 
