@@ -1,5 +1,5 @@
 import { fetchCandles } from '../domain/market';
-import type { AppState } from '../domain/state';
+import type { AppState, StateChange } from '../domain/state';
 import { advancePaperAccount, createPaperAccount, paperEquity, validatePaperAccount } from '../domain/paper';
 import type { PaperAccount } from '../domain/paper';
 import { validateStrategy } from '../domain/strategy';
@@ -50,7 +50,7 @@ function renderAccount(account: PaperAccount) {
 export function createPaperView(
   container: HTMLElement,
   initialState: AppState,
-  onStateChange: (state: AppState) => Promise<void>,
+  onStateChange: (change: StateChange) => Promise<AppState>,
 ) {
   let state = initialState;
   let disposed = false;
@@ -110,15 +110,8 @@ export function createPaperView(
     showSyncStatus();
   }
 
-  async function persistAccounts(accounts: PaperAccount[]) {
-    const next = { ...state, paperAccounts: accounts };
-    const response = await fetch('/api/state', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(next) });
-    if (!response.ok) {
-      const body = await response.json().catch(() => ({})) as { error?: string };
-      throw new Error(body.error ?? 'Не удалось сохранить paper-счёт');
-    }
-    state = await response.json() as AppState;
-    await onStateChange(state);
+  async function persistAccounts(change: (accounts: PaperAccount[]) => PaperAccount[]) {
+    state = await onStateChange((current) => ({ ...current, paperAccounts: change(savedAccounts(current)) }));
   }
 
   async function createAccount(form: HTMLFormElement) {
@@ -140,7 +133,11 @@ export function createPaperView(
       const paperAccount = createPaperAccount({
         id: crypto.randomUUID().replaceAll('-', ''), name, strategy, initialBalance: balance, seedCandles: candles, feeRate, slippageRate,
       });
-      await persistAccounts([...savedAccounts(state), paperAccount]);
+      await persistAccounts((accounts) => {
+        if (accounts.length >= MAX_ACCOUNTS) throw new Error(`Можно одновременно вести не более ${MAX_ACCOUNTS} счетов.`);
+        return [...accounts, paperAccount];
+      });
+      if (disposed) return;
       render();
       syncMessage = `Счёт «${paperAccount.name}» создан. История сохранена до ${dateFormat.format(paperAccount.lastProcessedCloseTime)}.`;
       syncError = false;
@@ -158,14 +155,14 @@ export function createPaperView(
     if (action === 'delete' && !window.confirm(`Удалить paper-счёт «${account.name}» и его локальный журнал?`)) return;
     if (!['pause', 'resume', 'delete'].includes(action)) return;
     try {
-      const next = action === 'delete'
-        ? accounts.filter((item) => item.id !== id)
-        : accounts.map((item) => item.id !== id ? item : {
+      await persistAccounts((latest) => action === 'delete'
+        ? latest.filter((item) => item.id !== id)
+        : latest.map((item) => item.id !== id ? item : {
           ...item,
           status: action === 'pause' ? 'paused' as const : 'running' as const,
           pauseReason: action === 'pause' ? 'Счёт приостановлен пользователем.' : null,
-        });
-      await persistAccounts(next);
+        }));
+      if (disposed) return;
       render();
       if (action === 'resume') void syncRunningAccounts();
     } catch (error) {
@@ -204,9 +201,14 @@ export function createPaperView(
         if (!current || current.status !== 'running' || current.lastProcessedCloseTime !== original.lastProcessedCloseTime) continue;
         const advanced = advancePaperAccount(current, candles);
         if (advanced === current) continue;
-        const next = savedAccounts(state).map((account) => account.id === current.id ? advanced : account);
-        await persistAccounts(next);
-        changed = true;
+        let applied = false;
+        await persistAccounts((accounts) => accounts.map((account) => {
+          if (account.id !== current.id || account.status !== 'running' ||
+              account.lastProcessedCloseTime !== current.lastProcessedCloseTime) return account;
+          applied = true;
+          return advanced;
+        }));
+        changed ||= applied;
       }
       if (!disposed) {
         syncMessage = changed ? 'Контрольные точки обновлены по закрытым свечам.' : 'Счета синхронизированы; новых закрытых свечей нет.';

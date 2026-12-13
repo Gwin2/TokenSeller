@@ -1,6 +1,6 @@
 import { fetchCandles, isUsdtSymbol, watchTicker } from '../domain/market';
 import type { Candle, FeedState, MarketTicker } from '../domain/market';
-import type { AppState } from '../domain/state';
+import type { AppState, StateChange } from '../domain/state';
 import { rsi } from '../domain/indicators';
 import { renderCandleChart, renderMacdChart, renderRsiChart } from './chart';
 
@@ -13,7 +13,7 @@ const feedLabels: Record<FeedState, string> = {
 export function createMarketView(
   container: HTMLElement,
   initialState: AppState,
-  onStateChange: (state: AppState) => Promise<void>,
+  onStateChange: (change: StateChange) => Promise<AppState>,
 ) {
   let state = initialState;
   let selectedSymbol = state.watchlist[0] ?? 'BTCUSDT';
@@ -129,14 +129,22 @@ export function createMarketView(
       if (!isUsdtSymbol(symbol)) return showToast('Введите spot-пару с котировкой в USDT, например LINKUSDT.');
       if (state.watchlist.includes(symbol)) return showToast('Этот актив уже есть в списке.');
       if (state.watchlist.length >= 50) return showToast('Список ограничен 50 активами.');
-      void save({ ...state, watchlist: [...state.watchlist, symbol] });
+      void save((current) => {
+        if (current.watchlist.includes(symbol)) return current;
+        if (current.watchlist.length >= 50) throw new Error('Список ограничен 50 активами.');
+        return { ...current, watchlist: [...current.watchlist, symbol] };
+      });
     });
     container.querySelectorAll<HTMLButtonElement>('[data-remove-symbol]').forEach((button) => button.addEventListener('click', () => {
       const symbol = button.dataset.removeSymbol!;
       const watchlist = state.watchlist.filter((item) => item !== symbol);
       if (!watchlist.length) return showToast('В списке должен остаться хотя бы один актив.');
       if (selectedSymbol === symbol) selectedSymbol = watchlist[0];
-      void save({ ...state, watchlist });
+      void save((current) => {
+        const remaining = current.watchlist.filter((item) => item !== symbol);
+        if (!remaining.length) throw new Error('В списке должен остаться хотя бы один актив.');
+        return { ...current, watchlist: remaining };
+      });
     }));
     container.querySelector('[data-form="holding"]')?.addEventListener('submit', (event) => {
       event.preventDefault();
@@ -147,13 +155,21 @@ export function createMarketView(
       if (!Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(averageEntry) || averageEntry <= 0) {
         return showToast('Количество и средняя цена должны быть положительными числами.');
       }
-      void save({ ...state, holdings: [...state.holdings, { symbol, quantity, averageEntry }] });
+      void save((current) => ({ ...current, holdings: [...current.holdings, { symbol, quantity, averageEntry }] }));
     });
     container.querySelector('[data-holdings]')?.addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-remove-holding]');
       if (!button) return;
       const index = Number(button.dataset.removeHolding);
-      void save({ ...state, holdings: state.holdings.filter((_, position) => position !== index) });
+      const holding = state.holdings[index];
+      if (!holding) return;
+      button.disabled = true;
+      void save((current) => {
+        const latest = current.holdings[index];
+        if (!latest || latest.symbol !== holding.symbol || latest.quantity !== holding.quantity ||
+            latest.averageEntry !== holding.averageEntry) throw new Error('Позиции изменились. Повторите удаление.');
+        return { ...current, holdings: current.holdings.filter((_, position) => position !== index) };
+      }).finally(() => { if (button.isConnected) button.disabled = false; });
     });
     container.querySelector('[data-action="refresh"]')?.addEventListener('click', () => {
       void Promise.all(state.watchlist.map(refreshTicker));
@@ -282,17 +298,11 @@ export function createMarketView(
     if (totalEl) totalEl.textContent = state.holdings.length ? `${priceFormat.format(total)} USDT` : '— USDT';
   }
 
-  async function save(next: AppState) {
+  async function save(change: StateChange) {
     try {
-      const response = await fetch('/api/state', {
-        method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(next),
-      });
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error(body.error ?? 'Не удалось сохранить изменения');
-      }
-      state = await response.json() as AppState;
-      await onStateChange(state);
+      state = await onStateChange(change);
+      if (!container.isConnected) return;
+      if (!state.watchlist.includes(selectedSymbol)) selectedSymbol = state.watchlist[0];
       for (const stop of feeds.values()) stop();
       feeds.clear();
       render();
