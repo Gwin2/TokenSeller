@@ -1,7 +1,7 @@
 # Контекст агента
 
-- TokenSeller — локальный терминал Binance Spot с портфелем, JSON-стратегиями, бэктестом и paper-счетами; реальные ордера, ключи биржи и ML не поддерживаются.
-- `v0.1.3` включён в `main` через PR #15 после PR #14 в `dev`; сохранены `backup/pre-restructure`, аудиты истории и предыдущие выпуски.
-- Docker Desktop: образ `tokenseller:0.1.3`, контейнер `tokenseller` на `127.0.0.1:4173`, SQLite в томе `tokenseller-data`; проверены браузер, API и `docker restart`.
-- CI на Ubuntu, Windows и macOS проверяет TypeScript, 30 тестов, сборку и аудит; Docker job собирает образ и проверяет API. PR требуют метки `area:*`, `priority:*`, `complexity:*`.
-- GitHub Release `v0.1.3` содержит ZIP, TAR.GZ и `SHA256SUMS`; скачанные суммы совпали, наборы из 56 файлов одинаковы, Dockerfile и .dockerignore входят в оба архива.
+- TokenSeller — локальный терминал Binance Spot с портфелем, стратегиями, бэктестом и paper-счетами; реальных ордеров и ключей биржи нет.
+- `main` содержит `v0.1.3`, а `dev` — последующие заметки о проверке Docker. GitHub Actions выпускает ZIP, TAR.GZ и `SHA256SUMS` по тегу `v*`; README содержит бейджи.
+- `bugfix/serialize-state-saves` опубликована: очередь записей предотвращает потерю быстрых изменений внутри вкладки; локально прошли 32 теста и сборка. GitHub-коннектор вернул 403 при создании PR.
+- В `ci/woodpecker-checks` добавлены ESLint и `.woodpecker.yml` со стадиями lint/typecheck → unit → build; GitHub Actions выполняет lint на трёх ОС и включает конфиги в архивы. В Docker на Node 22.13 прошли `npm ci`, lint, TypeScript, 30 тестов и сборка.
+- Далее: заменить favicon, создать PR, после интеграции подготовить выпуск. `.tmp-review-data` осталась после отклонения удаления автоматической политикой.
