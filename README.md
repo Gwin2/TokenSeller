@@ -52,7 +52,7 @@ docker run -d --name tokenseller --restart unless-stopped -p 127.0.0.1:4173:4173
 
 Для ручной установки вместо скрипта выполните `npm ci --omit=dev`. Не переносите `node_modules` между операционными системами: модуль SQLite устанавливается для устройства, на котором работает приложение. Текущая версия запускается локально на настольных Windows, macOS и Linux; мобильных пакетов Android/iOS нет.
 
-GitHub Actions проверяет приложение на Ubuntu, Windows и macOS, затем собирает оба архива и публикует контрольные суммы и заметки из `docs/releases/vX.Y.Z.md`. Тег выпуска должен указывать на коммит в `main`. Метки задач и PR описаны в [.github/LABELS.md](.github/LABELS.md).
+GitHub Actions проверяет линтер, TypeScript, тесты и сборку на Ubuntu, Windows и macOS, затем собирает оба архива и публикует контрольные суммы и заметки из `docs/releases/vX.Y.Z.md`. Тег выпуска должен указывать на коммит в `main`. `.woodpecker.yml` запускает те же проверки последовательно, если репозиторий подключён к Woodpecker. Локально используйте `npm run lint`. Метки задач и PR описаны в [.github/LABELS.md](.github/LABELS.md).
 
 ## Локальные данные
 
