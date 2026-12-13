@@ -1,0 +1,15 @@
+steps:
+  - name: lint-and-types
+    image: node:22.13.0
+    commands:
+      - npm ci
+      - npm run lint
+      - npm run typecheck
+  - name: unit-tests
+    image: node:22.13.0
+    commands:
+      - npm test
+  - name: build
+    image: node:22.13.0
+    commands:
+      - npm run build
