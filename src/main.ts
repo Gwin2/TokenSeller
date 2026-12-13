@@ -2,13 +2,15 @@ import './styles.css';
 import { createMarketView } from './ui/market';
 import { createStrategyView } from './ui/strategies';
 import { createPaperView } from './ui/paper';
-import type { AppState } from './domain/state';
+import { createStateWriter } from './domain/state';
+import type { AppState, StateChange } from './domain/state';
 
 const root = document.querySelector<HTMLDivElement>('#app');
 if (!root) throw new Error('Application root is missing');
 
 type Route = 'market' | 'portfolio' | 'strategies' | 'paper';
 let state: AppState | undefined;
+let writeState: ReturnType<typeof createStateWriter> | undefined;
 let disposePage = () => {};
 let savingTheme = false;
 
@@ -58,7 +60,12 @@ function mountRoute() {
   const route = currentRoute();
   renderShell(route);
   const page = root!.querySelector<HTMLElement>('#market-root')!;
-  const onStateChange = async (next: AppState) => { state = next; };
+  const onStateChange = async (change: StateChange) => {
+    if (!writeState) throw new Error('Локальное хранилище недоступно');
+    state = await writeState(change);
+    if (!page.isConnected) mountRoute();
+    return state;
+  };
   if (route === 'strategies') {
     disposePage = createStrategyView(page, state, onStateChange);
   } else if (route === 'paper') {
@@ -91,16 +98,12 @@ function showShellToast(message: string) {
 async function toggleTheme() {
   if (!state || savingTheme) return;
   savingTheme = true;
-  const updated: AppState = {
-    ...state,
-    settings: { ...state.settings, theme: state.settings.theme === 'dark' ? 'light' : 'dark' },
-  };
   try {
-    const response = await fetch('/api/state', {
-      method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(updated),
-    });
-    if (!response.ok) throw new Error('Не удалось сохранить тему');
-    state = await response.json() as AppState;
+    if (!writeState) throw new Error('Локальное хранилище недоступно');
+    state = await writeState((current) => ({
+      ...current,
+      settings: { ...current.settings, theme: current.settings.theme === 'dark' ? 'light' : 'dark' },
+    }));
     mountRoute();
   } catch (error) {
     showShellToast(error instanceof Error ? error.message : 'Не удалось сохранить тему.');
@@ -115,6 +118,16 @@ async function start() {
     const response = await fetch('/api/state');
     if (!response.ok) throw new Error('Не удалось открыть локальное хранилище');
     state = await response.json() as AppState;
+    writeState = createStateWriter(state, async (next) => {
+      const saved = await fetch('/api/state', {
+        method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(next),
+      });
+      if (!saved.ok) {
+        const body = await saved.json().catch(() => ({})) as { error?: string };
+        throw new Error(body.error ?? 'Не удалось сохранить изменения');
+      }
+      return saved.json() as Promise<AppState>;
+    });
     mountRoute();
   } catch {
     const area = root!.querySelector<HTMLElement>('#market-root')!;
