@@ -1,0 +1,15 @@
+name: tokenseller
+
+services:
+  app:
+    build: .
+    image: tokenseller:local
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:4173:4173"
+    volumes:
+      - tokenseller-data:/app/data
+
+volumes:
+  tokenseller-data:
+    external: true
