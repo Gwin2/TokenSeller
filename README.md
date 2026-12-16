@@ -33,14 +33,14 @@ Production-сервер раздаёт `dist/` и локальный API на `h
 
 ## Docker Desktop
 
-Из корня проекта соберите образ и запустите контейнер:
+Из корня проекта создайте том для данных и запустите Compose-проект:
 
 ```powershell
-docker build -t tokenseller:0.1.3 .
-docker run -d --name tokenseller --restart unless-stopped -p 127.0.0.1:4173:4173 --mount source=tokenseller-data,target=/app/data tokenseller:0.1.3
+docker volume create tokenseller-data
+docker compose up -d --build
 ```
 
-Откройте <http://127.0.0.1:4173>. Контейнер виден в Docker Desktop; SQLite хранится в томе `tokenseller-data` и сохраняется при перезапуске. Команды управления: `docker stop tokenseller`, `docker start tokenseller`, `docker logs tokenseller`. Порт доступен только на этом компьютере. Node.js на компьютере для этого способа не нужен.
+Откройте <http://127.0.0.1:4173>. В Docker Desktop проект `tokenseller` раскрывается до контейнера приложения. SQLite хранится в томе `tokenseller-data` и сохраняется при перезапуске. Команды управления: `docker compose stop`, `docker compose start`, `docker compose logs`. Если ранее контейнер был запущен через `docker run --name tokenseller`, остановите и удалите только контейнер командами `docker stop tokenseller` и `docker rm tokenseller` перед `docker compose up -d --build`; том с данными останется. Порт доступен только на этом компьютере. Node.js на компьютере для этого способа не нужен.
 
 ## Выпуски
 
