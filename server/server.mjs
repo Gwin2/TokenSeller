@@ -4,6 +4,7 @@ import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { openStore, MAX_STATE_BYTES } from './store.mjs';
 import { fetchCandles, fetchTicker } from './binance.mjs';
+import { createPortfolioData } from './portfolio-data.mjs';
 
 class HttpError extends Error {
   constructor(status, message) {
@@ -44,6 +45,7 @@ function sendJson(response, status, value, headers = {}) {
 export function createApiHandler({
   store = openStore(resolve(process.env.TOKENSELLER_DATA_DIR ?? 'data', 'tokenseller.sqlite')),
   market = { fetchTicker, fetchCandles },
+  portfolioData = createPortfolioData(),
 } = {}) {
   const handler = (request, response, next = () => {}) => {
     let pathname;
@@ -87,6 +89,31 @@ export function createApiHandler({
     }
     if (pathname.startsWith('/api/market/')) {
       sendJson(response, 404, { error: 'Unknown market endpoint' });
+      return;
+    }
+    if (pathname.startsWith('/api/portfolio/')) {
+      if (!['/api/portfolio/quote', '/api/portfolio/history', '/api/portfolio/fx'].includes(pathname)) {
+        sendJson(response, 404, { error: 'Unknown portfolio endpoint' });
+        return;
+      }
+      if (request.method !== 'GET') {
+        response.setHeader('allow', 'GET');
+        sendJson(response, 405, { error: 'Method not allowed' });
+        return;
+      }
+      let pending;
+      try {
+        pending = pathname === '/api/portfolio/fx'
+          ? portfolioData.fx(url.searchParams.get('base') ?? '')
+          : portfolioData[pathname === '/api/portfolio/quote' ? 'quote' : 'history'](
+            url.searchParams.get('source') ?? '', url.searchParams.get('symbol') ?? '', url.searchParams.get('type') ?? '');
+      } catch (error) {
+        sendJson(response, error.status ?? 400, { error: error.message });
+        return;
+      }
+      void Promise.resolve(pending)
+        .then((result) => sendJson(response, 200, result))
+        .catch((error) => sendJson(response, error.status ?? 502, { error: error.message }));
       return;
     }
     if (pathname !== '/api/state') return next();
