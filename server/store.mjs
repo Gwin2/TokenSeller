@@ -81,7 +81,7 @@ export function validateAppState(state) {
   }
   if (state.portfolio !== undefined) {
     if (!isRecord(state.portfolio)) throw new TypeError('portfolio must be an object');
-    assertOnlyKeys(state.portfolio, ['baseCurrency', 'assets'], 'portfolio');
+    assertOnlyKeys(state.portfolio, ['baseCurrency', 'assets', 'targetWeights'], 'portfolio');
     if (!['USD', 'EUR', 'RUB'].includes(state.portfolio.baseCurrency)) {
       throw new TypeError('portfolio baseCurrency is invalid');
     }
@@ -120,6 +120,15 @@ export function validateAppState(state) {
       }
       if (['real-estate', 'other'].includes(asset.type) && asset.quoteSource !== 'manual') {
         throw new TypeError('unlisted assets require manual valuation');
+      }
+    }
+    if (state.portfolio.targetWeights !== undefined) {
+      const weights = state.portfolio.targetWeights;
+      if (!isRecord(weights) || Object.keys(weights).length !== state.portfolio.assets.length ||
+          Object.keys(weights).some((id) => !ids.has(id) || typeof weights[id] !== 'number' ||
+            !Number.isFinite(weights[id]) || weights[id] < 0 || weights[id] > 100) ||
+          Math.abs(Object.values(weights).reduce((sum, value) => sum + value, 0) - 100) > 0.01) {
+        throw new TypeError('portfolio target weights must cover all assets and total 100%');
       }
     }
   }

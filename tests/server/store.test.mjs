@@ -120,4 +120,17 @@ describe('SQLite app state store', () => {
       store.close();
     }
   });
+
+  it('stores confirmed target weights only when all assets total 100%', () => {
+    const store = createStore();
+    try {
+      const state = store.getState();
+      const asset = { id: 'stock-1', type: 'stock', name: 'Apple', symbol: 'AAPL', currency: 'USD', quantity: 3, averageEntry: 180, currentPrice: 190, quoteSource: 'manual' };
+      const portfolio = { baseCurrency: 'RUB', assets: [asset], targetWeights: { 'stock-1': 100 } };
+      store.saveState({ ...state, portfolio });
+      expect(store.getState().portfolio.targetWeights['stock-1']).toBe(100);
+      expect(() => store.saveState({ ...state, portfolio: { ...portfolio, targetWeights: { 'stock-1': 90 } } })).toThrow(/target weights/);
+      expect(() => store.saveState({ ...state, portfolio: { ...portfolio, targetWeights: { other: 100 } } })).toThrow(/target weights/);
+    } finally { store.close(); }
+  });
 });

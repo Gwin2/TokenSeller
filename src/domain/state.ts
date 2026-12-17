@@ -23,6 +23,7 @@ export interface PortfolioAsset {
 export interface PortfolioState {
   baseCurrency: Exclude<AssetCurrency, 'USDT'>;
   assets: PortfolioAsset[];
+  targetWeights?: Record<string, number>;
 }
 
 export interface AppState {
