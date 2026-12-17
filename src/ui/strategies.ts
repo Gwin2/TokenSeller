@@ -86,23 +86,23 @@ export function createStrategyView(
     const strategyText = active ? exportStrategyJson(active) : exportStrategyJson(defaultStrategy());
     container.innerHTML = `
       <div class="page-heading">
-        <div><div class="eyebrow">ЛАБОРАТОРИЯ</div><h1>Стратегии и бэктест</h1><p>Проверяйте правила на истории Binance Spot до запуска симуляции.</p></div>
+        <div><div class="eyebrow">ЛАБОРАТОРИЯ</div><h1>Стратегии и бэктест</h1></div>
         <div class="page-heading-actions"><span class="market-source"><i></i> ТОЛЬКО СИМУЛЯЦИЯ</span></div>
       </div>
       <div class="notice notice-info"><span class="notice-icon" aria-hidden="true">i</span><div><strong>Без торговых ключей и реальных ордеров</strong><span>Результаты зависят от исторического окна, комиссии и проскальзывания. Прошлая доходность не предсказывает будущую.</span></div></div>
       <div class="strategy-layout">
-        <aside class="panel strategy-saved"><div class="panel-heading"><div><h2>Сохранённые</h2><span class="section-subtitle">Локально на этом компьютере</span></div><button class="button button-secondary" data-action="new" type="button">＋ Новая</button></div>
+        <aside class="panel strategy-saved"><div class="panel-heading"><h2>Сохранённые</h2><button class="button button-secondary" data-action="new" type="button">＋ Новая</button></div>
           ${saved.length ? saved.map((strategy) => `<button class="saved-strategy ${strategy.id === selectedId ? 'is-selected' : ''}" data-load-strategy="${escapeHtml(strategy.id)}" type="button"><strong>${escapeHtml(strategy.name)}</strong><span>${escapeHtml(strategy.symbol)} · ${escapeHtml(strategy.interval)} · ${strategy.positionSizePct}%</span></button>`).join('') : '<p class="empty-table strategy-empty">Сохранённых стратегий пока нет.</p>'}
           ${active ? '<button class="button button-danger strategy-delete" data-action="delete" type="button">Удалить выбранную</button>' : ''}
         </aside>
-        <section class="panel strategy-editor"><div class="panel-heading"><div><h2>Редактор JSON</h2><span class="section-subtitle">Только разрешённые индикаторы и операторы</span></div><span class="strategy-schema">SCHEMA V1</span></div>
+        <section class="panel strategy-editor"><div class="panel-heading"><h2>Редактор JSON</h2><span class="strategy-schema">SCHEMA V1</span></div>
           <label class="editor-label" for="strategy-json">Стратегия · JSON</label><textarea id="strategy-json" data-strategy-json spellcheck="false" autocapitalize="off" autocomplete="off">${escapeHtml(strategyText)}</textarea>
           <div class="editor-actions"><button class="button button-secondary" data-action="validate" type="button">Проверить</button><button class="button button-secondary" data-action="import" type="button">Импорт JSON</button><button class="button button-secondary" data-action="export" type="button">Экспорт</button><button class="button button-accent" data-action="save" type="button">Сохранить</button><input data-import-file type="file" accept="application/json,.json" hidden/></div>
           <p class="editor-help">Условия внутри группы объединяются через AND. Сигнал считается по закрытию свечи; исполнение — на открытии следующей свечи.</p>
           <div class="strategy-status" data-strategy-status role="status" aria-live="polite"></div>
         </section>
       </div>
-      <section class="panel backtest-panel"><div class="panel-heading"><div><h2>Исторический бэктест</h2><span class="section-subtitle">Закрытые свечи · Binance Spot · до 300 точек</span></div><button class="button button-accent" data-action="backtest" type="button" ${running ? 'disabled' : ''}>${running ? 'Считаем…' : 'Запустить бэктест'}</button></div>
+      <section class="panel backtest-panel"><div class="panel-heading"><h2>Исторический бэктест</h2><button class="button button-accent" data-action="backtest" type="button" ${running ? 'disabled' : ''}>${running ? 'Считаем…' : 'Запустить бэктест'}</button></div>
         <div class="backtest-config"><label>Начальный баланс, USDT<input data-config="balance" type="number" min="1" step="any" value="10000"/></label><label>Комиссия, %<input data-config="fee" type="number" min="0" max="10" step="0.01" value="0.10"/></label><label>Проскальзывание, %<input data-config="slippage" type="number" min="0" max="99" step="0.01" value="0.05"/></label></div>
         <p class="editor-help">Комиссия и проскальзывание применяются при входе и выходе. Неисполненный сигнал на последней свече не переносится в сделку.</p>
         <div class="backtest-results" data-backtest-results>${lastResult ? renderResult(lastResult) : '<div class="chart-empty small-empty">Выберите стратегию и запустите расчёт.</div>'}</div>
