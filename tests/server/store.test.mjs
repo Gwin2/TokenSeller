@@ -32,6 +32,7 @@ describe('SQLite app state store', () => {
         schemaVersion: 1,
         watchlist: ['BTCUSDT', 'ETHUSDT', 'SOLUSDT'],
         holdings: [],
+        portfolio: { baseCurrency: 'RUB', assets: [] },
         settings: { theme: 'dark', quoteAsset: 'USDT' },
         strategies: [],
         paperAccounts: [],
@@ -74,6 +75,47 @@ describe('SQLite app state store', () => {
       const before = store.getState();
       expect(() => store.saveState({ ...before, watchlist: ['BTC/USDT'] })).toThrow(/watchlist/i);
       expect(store.getState()).toEqual(before);
+    } finally {
+      store.close();
+    }
+  });
+
+  it('persists positions from different asset classes', () => {
+    const store = createStore();
+    try {
+      const state = store.getState();
+      const assets = [
+        { id: 'stock-1', type: 'stock', name: 'Apple', symbol: 'AAPL', currency: 'USD', quantity: 3, averageEntry: 180, currentPrice: 190, quoteSource: 'twelve-data' },
+        { id: 'etf-1', type: 'etf', name: 'Фонд', symbol: 'FXUS', currency: 'RUB', quantity: 5, averageEntry: 120, currentPrice: 125, quoteSource: 'moex' },
+        { id: 'bond-1', type: 'bond', name: 'Облигация', symbol: 'SU26238RMFS4', currency: 'RUB', quantity: 10, averageEntry: 900, currentPrice: 950, quoteSource: 'manual' },
+        { id: 'crypto-1', type: 'crypto', name: 'Ethereum', symbol: 'ETHUSDT', currency: 'USDT', quantity: 0.5, averageEntry: 3000, currentPrice: 3200, quoteSource: 'binance' },
+        { id: 'cash-1', type: 'cash', name: 'Наличные', symbol: '', currency: 'EUR', quantity: 1000, averageEntry: 1, currentPrice: 1, quoteSource: 'manual' },
+        { id: 'property-1', type: 'real-estate', name: 'Квартира', symbol: '', currency: 'RUB', quantity: 1, averageEntry: 8000000, currentPrice: 8500000, quoteSource: 'manual' },
+        { id: 'other-1', type: 'other', name: 'Золото', symbol: '', currency: 'USD', quantity: 2, averageEntry: 2500, currentPrice: 2600, quoteSource: 'manual' },
+      ];
+      store.saveState({ ...state, portfolio: { baseCurrency: 'RUB', assets } });
+      expect(store.getState().portfolio).toEqual({ baseCurrency: 'RUB', assets });
+    } finally {
+      store.close();
+    }
+  });
+
+  it('rejects invalid portfolio positions without changing saved data', () => {
+    const store = createStore();
+    try {
+      const before = store.getState();
+      const valid = { id: 'stock-1', type: 'stock', name: 'Apple', symbol: 'AAPL', currency: 'USD', quantity: 3, averageEntry: 180, currentPrice: 190, quoteSource: 'twelve-data' };
+      const invalid = [
+        [{ ...valid, quantity: -1 }],
+        [{ ...valid, currentPrice: Number.POSITIVE_INFINITY }],
+        [{ ...valid, type: 'option' }],
+        [{ ...valid, quoteSource: 'binance' }],
+        [valid, { ...valid }],
+      ];
+      for (const assets of invalid) {
+        expect(() => store.saveState({ ...before, portfolio: { baseCurrency: 'USD', assets } })).toThrow();
+        expect(store.getState()).toEqual(before);
+      }
     } finally {
       store.close();
     }
