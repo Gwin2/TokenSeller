@@ -1,5 +1,6 @@
 import './styles.css';
 import { createMarketView } from './ui/market';
+import { createPortfolioView } from './ui/portfolio';
 import { createStrategyView } from './ui/strategies';
 import { createPaperView } from './ui/paper';
 import { createStateWriter } from './domain/state';
@@ -39,7 +40,7 @@ function renderShell(route: Route) {
         </div>
       </aside>
       <main class="main-area">
-        <header class="topbar"><div class="breadcrumb"><span>Рабочее пространство</span><span class="breadcrumb-sep">/</span><strong>${routeLabels[route]}</strong></div><div class="topbar-actions"><span class="data-source"><span class="source-dot"></span>BINANCE SPOT</span><span class="topbar-divider"></span><span class="local-label">Локально</span><span class="avatar" aria-label="Локальный пользователь">TS</span></div></header>
+        <header class="topbar"><div class="breadcrumb"><span>Рабочее пространство</span><span class="breadcrumb-sep">/</span><strong>${routeLabels[route]}</strong></div><div class="topbar-actions"><span class="data-source"><span class="source-dot"></span>${route === 'market' ? 'BINANCE SPOT' : 'РЫНОЧНЫЕ ДАННЫЕ'}</span><span class="topbar-divider"></span><span class="local-label">Локально</span><span class="avatar" aria-label="Локальный пользователь">TS</span></div></header>
         <div id="market-root" class="page-content"><div class="loading-screen"><span class="loading-spinner"></span><span>Открываем локальный терминал…</span></div></div>
       </main>
     </div>
@@ -70,14 +71,10 @@ function mountRoute() {
     disposePage = createStrategyView(page, state, onStateChange);
   } else if (route === 'paper') {
     disposePage = createPaperView(page, state, onStateChange);
+  } else if (route === 'portfolio') {
+    disposePage = createPortfolioView(page, state, onStateChange);
   } else {
     disposePage = createMarketView(page, state, onStateChange);
-    if (route === 'portfolio') {
-      window.requestAnimationFrame(() => page.querySelector('#portfolio')?.scrollIntoView({
-        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-        block: 'start',
-      }));
-    }
   }
 }
 

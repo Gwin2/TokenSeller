@@ -12,7 +12,8 @@
     "test": "vitest run --config vitest.config.ts"
   },
   "dependencies": {
-    "better-sqlite3": "11.7.0"
+    "better-sqlite3": "11.7.0",
+    "fast-xml-parser": "^5.12.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
