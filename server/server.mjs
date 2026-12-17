@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { openStore, MAX_STATE_BYTES } from './store.mjs';
 import { fetchCandles, fetchTicker } from './binance.mjs';
 import { createPortfolioData } from './portfolio-data.mjs';
+import { createMarketNews } from './market-news.mjs';
 
 class HttpError extends Error {
   constructor(status, message) {
@@ -46,6 +47,7 @@ export function createApiHandler({
   store = openStore(resolve(process.env.TOKENSELLER_DATA_DIR ?? 'data', 'tokenseller.sqlite')),
   market = { fetchTicker, fetchCandles },
   portfolioData = createPortfolioData(),
+  marketNews = createMarketNews(),
 } = {}) {
   const handler = (request, response, next = () => {}) => {
     let pathname;
@@ -92,7 +94,7 @@ export function createApiHandler({
       return;
     }
     if (pathname.startsWith('/api/portfolio/')) {
-      if (!['/api/portfolio/quote', '/api/portfolio/history', '/api/portfolio/fx'].includes(pathname)) {
+      if (!['/api/portfolio/quote', '/api/portfolio/history', '/api/portfolio/fx', '/api/portfolio/news'].includes(pathname)) {
         sendJson(response, 404, { error: 'Unknown portfolio endpoint' });
         return;
       }
@@ -103,7 +105,9 @@ export function createApiHandler({
       }
       let pending;
       try {
-        pending = pathname === '/api/portfolio/fx'
+        pending = pathname === '/api/portfolio/news'
+          ? marketNews.search(url.searchParams.get('symbol') ?? '', url.searchParams.get('name') ?? '', url.searchParams.get('market') ?? '')
+          : pathname === '/api/portfolio/fx'
           ? portfolioData.fx(url.searchParams.get('base') ?? '')
           : portfolioData[pathname === '/api/portfolio/quote' ? 'quote' : 'history'](
             url.searchParams.get('source') ?? '', url.searchParams.get('symbol') ?? '', url.searchParams.get('type') ?? '');

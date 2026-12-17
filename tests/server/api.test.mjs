@@ -20,10 +20,10 @@ afterEach(async () => {
   api = undefined;
 });
 
-async function startApi(market, portfolioData) {
+async function startApi(market, portfolioData, marketNews) {
   expect(typeof apiModule?.createApiHandler).toBe('function');
   expect(typeof storeModule?.openStore).toBe('function');
-  api = apiModule.createApiHandler({ store: storeModule.openStore(':memory:'), market, portfolioData });
+  api = apiModule.createApiHandler({ store: storeModule.openStore(':memory:'), market, portfolioData, marketNews });
   const { createServer } = await import('node:http');
   server = createServer((request, response) => api(request, response, () => {
     response.writeHead(404).end();
@@ -98,6 +98,14 @@ describe('local state API', () => {
     expect((await fx.json()).rates.USD).toBe(83);
     expect((await fetch(`${base}/api/portfolio/quote`, { method: 'POST' })).status).toBe(405);
     expect((await fetch(`${base}/api/portfolio/unknown`)).status).toBe(404);
+  });
+
+  it('serves asset news without accepting writes', async () => {
+    const marketNews = { search: async (symbol, name, market) => ({ symbol, name, market, articles: [] }) };
+    const base = (await startApi(undefined, undefined, marketNews)).replace('/api/state', '');
+    const response = await fetch(`${base}/api/portfolio/news?symbol=SBER&name=%D0%A1%D0%B1%D0%B5%D1%80%D0%B1%D0%B0%D0%BD%D0%BA&market=ru`);
+    expect(await response.json()).toMatchObject({ symbol: 'SBER', market: 'ru' });
+    expect((await fetch(`${base}/api/portfolio/news`, { method: 'POST' })).status).toBe(405);
   });
 
   it('exposes provider backoff details when Binance rate-limits a request', async () => {
