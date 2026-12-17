@@ -42,6 +42,8 @@ docker compose up -d --build
 
 Откройте <http://127.0.0.1:4173>. В Docker Desktop проект `tokenseller` раскрывается до контейнера приложения. SQLite хранится в томе `tokenseller-data` и сохраняется при перезапуске. Команды управления: `docker compose stop`, `docker compose start`, `docker compose logs`. Если ранее контейнер был запущен через `docker run --name tokenseller`, остановите и удалите только контейнер командами `docker stop tokenseller` и `docker rm tokenseller` перед `docker compose up -d --build`; том с данными останется. Порт доступен только на этом компьютере. Node.js на компьютере для этого способа не нужен.
 
+Для международных котировок портфеля нужен ключ Twelve Data. Перед запуском задайте `TWELVEDATA_API_KEY` в окружении терминала; Compose передаст его серверу. Ключ не сохраняется в состоянии приложения. Котировки MOEX, Binance и валютные курсы доступны без ключа. Подробности и ограничения — в [источниках данных](docs/data-sources.md).
+
 ## Выпуски
 
 Начиная с v0.1.1, [выпуски](https://github.com/Gwin2/TokenSeller/releases) содержат одинаковый код и собранный интерфейс в ZIP и TAR.GZ. Для Windows скачайте ZIP, для macOS/Linux — TAR.GZ. Рядом опубликован `SHA256SUMS` для проверки обоих архивов.
