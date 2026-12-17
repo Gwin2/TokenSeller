@@ -40,12 +40,12 @@ export function createMarketView(
   function render() {
     container.innerHTML = `
       <div class="page-heading">
-        <div><div class="eyebrow">${new Intl.DateTimeFormat('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}</div><h1>Обзор рынка</h1><p>Котировки, технические индикаторы и локальный портфель.</p></div>
+        <div><div class="eyebrow">${new Intl.DateTimeFormat('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}</div><h1>Обзор рынка</h1></div>
         <div class="page-heading-actions"><span class="market-source"><i></i> BINANCE SPOT</span><button class="button button-secondary" data-action="refresh" type="button"><span aria-hidden="true">↻</span> Обновить</button></div>
       </div>
       <div class="notice notice-info"><span class="notice-icon" aria-hidden="true">i</span><div><strong>Только публичные рыночные данные</strong><span>Нет подключения ключей или отправки ордеров. Цены могут обновляться с задержкой.</span></div><span class="paper-badge">БЕЗОПАСНЫЙ РЕЖИМ</span></div>
 
-      <div class="section-title-row"><div><h2>Избранные активы</h2><span class="section-subtitle">Spot-пары с котировкой в USDT</span></div><form class="inline-add" data-form="watchlist"><label class="visually-hidden" for="watch-symbol">Символ USDT-пары</label><input id="watch-symbol" name="symbol" placeholder="Например, LINKUSDT" autocomplete="off" maxlength="24" required/><button class="button button-accent" type="submit">＋ Добавить</button></form></div>
+      <div class="section-title-row"><h2>Избранные активы</h2><form class="inline-add" data-form="watchlist"><label class="visually-hidden" for="watch-symbol">Символ USDT-пары</label><input id="watch-symbol" name="symbol" placeholder="Например, LINKUSDT" autocomplete="off" maxlength="24" required/><button class="button button-accent" type="submit">＋ Добавить</button></form></div>
       <section class="asset-grid market-asset-grid" aria-label="Избранные активы">
         ${state.watchlist.map((symbol) => {
           const ticker = tickers.get(symbol);
@@ -78,7 +78,7 @@ export function createMarketView(
           <div class="chart-legend market-legend"><span><i class="legend-dot price-dot"></i>Свечи</span><span><i class="legend-dot sma-key"></i>SMA 20</span><span><i class="legend-dot ema-key"></i>EMA 20</span><span><i class="legend-dot volume-dot"></i>Объём</span><span class="legend-spacer"></span><span data-candle-count>— свечей</span></div>
         </section>
 
-        <aside class="panel watchlist-panel live-watchlist"><div class="panel-heading"><div><h2>Наблюдаемые</h2><span class="section-subtitle">Котировка · изменение за 24 ч</span></div></div>
+        <aside class="panel watchlist-panel live-watchlist"><div class="panel-heading"><h2>Наблюдаемые</h2></div>
           <div class="watchlist-row watchlist-header"><span>АКТИВ</span><span>ЦЕНА</span><span>24 Ч</span></div>
           ${state.watchlist.map((symbol) => {
             const ticker = tickers.get(symbol);
@@ -89,11 +89,11 @@ export function createMarketView(
       </div>
 
       <div class="indicator-grid">
-        <section class="panel indicator-panel"><div class="panel-heading"><div><h2>RSI <span class="indicator-period">14</span></h2><span class="section-subtitle">Индекс относительной силы</span></div><strong data-rsi-value>—</strong></div><div data-rsi-chart class="mini-chart"><div class="chart-empty small-empty">Ожидаем свечи</div></div><div class="indicator-scale"><span>Перепроданность 30</span><span>Перекупленность 70</span></div></section>
-        <section class="panel indicator-panel"><div class="panel-heading"><div><h2>MACD <span class="indicator-period">12 · 26 · 9</span></h2><span class="section-subtitle">Схождение и расхождение средних</span></div><strong data-macd-value>—</strong></div><div data-macd-chart class="mini-chart"><div class="chart-empty small-empty">Ожидаем свечи</div></div><div class="indicator-scale"><span>Линия MACD</span><span>Сигнальная линия</span></div></section>
+        <section class="panel indicator-panel"><div class="panel-heading"><h2>RSI <span class="indicator-period">14</span></h2><strong data-rsi-value>—</strong></div><div data-rsi-chart class="mini-chart"><div class="chart-empty small-empty">Ожидаем свечи</div></div><div class="indicator-scale"><span>Перепроданность 30</span><span>Перекупленность 70</span></div></section>
+        <section class="panel indicator-panel"><div class="panel-heading"><h2>MACD <span class="indicator-period">12 · 26 · 9</span></h2><strong data-macd-value>—</strong></div><div data-macd-chart class="mini-chart"><div class="chart-empty small-empty">Ожидаем свечи</div></div><div class="indicator-scale"><span>Линия MACD</span><span>Сигнальная линия</span></div></section>
       </div>
 
-      <section class="panel portfolio-panel" id="portfolio"><div class="panel-heading"><div><h2>Ручной портфель</h2><span class="section-subtitle">Позиции вводятся вручную и сохраняются локально</span></div><strong class="portfolio-total" data-portfolio-total>— USDT</strong></div>
+      <section class="panel portfolio-panel" id="portfolio"><div class="panel-heading"><h2>Ручной портфель</h2><strong class="portfolio-total" data-portfolio-total>— USDT</strong></div>
         <form class="holding-form" data-form="holding"><label>Актив<select name="symbol">${state.watchlist.map((symbol) => `<option value="${symbol}">${symbol}</option>`).join('')}</select></label><label>Количество<input name="quantity" type="number" min="0.00000001" step="any" placeholder="0.00" required/></label><label>Средняя цена, USDT<input name="averageEntry" type="number" min="0.00000001" step="any" placeholder="0.00" required/></label><button class="button button-accent" type="submit">＋ Добавить позицию</button></form>
         <div class="table-scroll"><table class="holdings-table"><thead><tr><th>АКТИВ</th><th>КОЛИЧЕСТВО</th><th>СРЕДНЯЯ ЦЕНА</th><th>ТЕКУЩАЯ ЦЕНА</th><th>ОЦЕНКА</th><th>НЕРЕАЛИЗОВАННЫЙ P&L</th><th></th></tr></thead><tbody data-holdings>
           ${renderHoldingRows()}
