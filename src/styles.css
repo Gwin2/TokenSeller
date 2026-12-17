@@ -1,4 +1,5 @@
 :root {
+  color-scheme: dark;
   font-family: 'DM Sans', 'Segoe UI', sans-serif;
   color: #e7ece9;
   background: #101513;
@@ -19,10 +20,12 @@
   --green: #97e3ac;
   --red: #f27b7b;
   --shadow: 0 12px 32px rgba(0, 0, 0, .13);
+  --scroll-thumb: #66776c;
   font-optical-sizing: auto;
 }
 
 :root[data-theme='light'] {
+  color-scheme: light;
   color: #17201a;
   background: #f4f6f1;
   --bg: #f4f6f1;
@@ -40,6 +43,7 @@
   --green: #27864a;
   --red: #c64b4b;
   --shadow: 0 12px 32px rgba(34, 48, 36, .05);
+  --scroll-thumb: #788a78;
 }
 
 * { box-sizing: border-box; }
@@ -391,3 +395,64 @@ h2 { font-size: 13px; font-weight: 700; letter-spacing: -.2px; }
 @media (max-width: 480px) { .paper-create, .paper-account { padding: 11px; } .paper-form { grid-template-columns: 1fr; } .paper-form .button { width: 100%; } .paper-account-heading { flex-direction: column; } .paper-account-actions { width: 100%; justify-content: flex-start; } .paper-account-actions .button { flex: 1; } .paper-metrics { gap: 6px; } .paper-metrics > div { padding: 8px; } }
 @media (max-width: 760px) { .strategy-layout { grid-template-columns: minmax(0, 1fr); } .backtest-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } .backtest-metric:last-child { grid-column: 1 / -1; } }
 @media (max-width: 480px) { .strategy-editor, .strategy-saved, .backtest-panel { padding: 11px; } .backtest-config { grid-template-columns: 1fr; } .strategy-editor textarea { min-height: 280px; } .editor-actions > .button { flex: 1 1 42%; } .backtest-panel > .panel-heading { align-items: flex-start; gap: 8px; } .backtest-panel > .panel-heading > .button { flex: 0 0 auto; } }
+
+/* Shared visual language */
+::selection { background: var(--accent); color: var(--bg); }
+html { scrollbar-color: var(--scroll-thumb) var(--bg); }
+.table-scroll { scrollbar-color: var(--scroll-thumb) var(--panel); }
+.table-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+body { background: radial-gradient(ellipse 75% 55% at 90% -15%, var(--accent-wash), transparent 70%), var(--bg); }
+.sidebar { background: radial-gradient(ellipse 110% 50% at -15% -10%, var(--accent-wash), transparent 72%), var(--sidebar); }
+.panel, .summary-card, .asset-card, .connection-card { border-radius: 12px; box-shadow: var(--shadow); }
+.panel, .summary-card, .asset-card { transition: border-color .2s ease-out, box-shadow .25s ease-out, transform .25s ease-out; }
+.panel-heading h2 { font-size: 15px; letter-spacing: -.3px; }
+.page-heading h1 { letter-spacing: -.8px; }
+.summary-card > span, .summary-label, .portfolio-status { color: var(--text-soft); font-size: 11px; }
+.summary-card > strong { font-size: clamp(18px, 1.65vw, 24px); letter-spacing: -.6px; }
+.portfolio-summary .summary-card { position: relative; overflow: hidden; min-height: 108px; padding: 18px; }
+.portfolio-summary .summary-card::after { position: absolute; right: -25px; bottom: -53px; width: 130px; height: 130px; border-radius: 50%; background: var(--accent-wash); content: ''; filter: blur(28px); pointer-events: none; }
+.portfolio-workspace { padding: clamp(16px, 1.6vw, 24px); }
+.portfolio-form-grid { gap: 17px 18px; margin-top: 20px; }
+.portfolio-form-grid label, .portfolio-controls label, .paper-form label, .backtest-config label { gap: 7px; color: var(--text-soft); font-size: 12px; font-weight: 500; }
+.app-shell input:not([type='checkbox']):not([type='radio']), .app-shell select, .app-shell textarea { border: 1px solid var(--line); border-radius: 8px; background: var(--panel-raised); color: var(--text); transition: border-color .16s ease-out, background-color .16s ease-out, box-shadow .16s ease-out; }
+.app-shell input:not([type='checkbox']):not([type='radio']), .app-shell select { min-height: 40px; padding: 0 12px; font-size: 12px; }
+.app-shell input::placeholder, .app-shell textarea::placeholder { color: var(--muted); }
+.app-shell input:not([type='checkbox']):not([type='radio']):hover:not(:disabled), .app-shell select:hover:not(:disabled), .app-shell textarea:hover:not(:disabled) { border-color: var(--scroll-thumb); }
+.app-shell input:not([type='checkbox']):not([type='radio']):focus-visible, .app-shell select:focus-visible, .app-shell textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-wash); }
+.app-shell input:disabled, .app-shell select:disabled { opacity: .62; cursor: not-allowed; }
+.app-shell input[type='checkbox'], .app-shell input[type='radio'] { accent-color: var(--accent); }
+.button { min-height: 40px; padding: 0 15px; border-radius: 8px; font-size: 12px; transition: background-color .16s ease-out, border-color .16s ease-out, box-shadow .2s ease-out, transform .16s ease-out; }
+.button-accent { box-shadow: 0 5px 18px color-mix(in srgb, var(--accent) 18%, transparent); }
+.nav-link, .theme-button, .portfolio-actions button { transition: color .16s ease-out, background-color .16s ease-out, transform .16s ease-out; }
+.nav-link { border-radius: 9px; }
+.nav-link.is-active { box-shadow: inset 3px 0 0 var(--accent); }
+.portfolio-table { min-width: 860px; }
+.portfolio-table th, .portfolio-table td, .forecast-table th, .forecast-table td { padding: 13px 9px; font-size: 11px; line-height: 1.5; }
+.portfolio-table thead th, .forecast-table thead th { color: var(--text-soft); font-size: 10px; }
+.portfolio-table tbody th, .forecast-table tbody th { font-size: 11px; }
+.portfolio-table small, .forecast-table small { font-size: 10px; }
+.portfolio-actions button { border-radius: 5px; font-size: 11px; }
+.portfolio-status { padding-top: 8px; border-top: 1px solid var(--line-soft); }
+table tbody tr { transition: background-color .15s ease-out; }
+@media (hover: hover) {
+  .panel:hover, .summary-card:hover, .asset-card:hover { border-color: color-mix(in srgb, var(--accent) 22%, var(--line)); }
+  .summary-card:hover, .asset-card:hover { transform: translateY(-2px); box-shadow: 0 16px 38px color-mix(in srgb, var(--accent) 8%, transparent), var(--shadow); }
+  .button-accent:hover { box-shadow: 0 8px 26px color-mix(in srgb, var(--accent) 28%, transparent); transform: translateY(-1px); }
+  .nav-link:hover { transform: translateX(3px); }
+  table tbody tr:hover { background: var(--accent-wash); }
+}
+.button:not(:disabled):active, .theme-button:not(:disabled):active, .portfolio-actions button:not(:disabled):active { transform: scale(.96); }
+@media (prefers-reduced-motion: no-preference) {
+  .page-content > .page-heading { animation: surface-enter .36s ease-out both; }
+  .portfolio-summary .summary-card, .portfolio-workspace { animation: surface-enter .42s cubic-bezier(.2, 0, 0, 1) both; }
+  .portfolio-summary .summary-card:nth-child(2) { animation-delay: 50ms; }
+  .portfolio-summary .summary-card:nth-child(3) { animation-delay: 100ms; }
+  .portfolio-workspace:nth-of-type(2) { animation-delay: 110ms; }
+  .portfolio-workspace:nth-of-type(3) { animation-delay: 160ms; }
+  @keyframes surface-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+}
+@media (max-width: 760px) {
+  .portfolio-workspace { padding: 16px; }
+  .portfolio-table { min-width: 820px; }
+  .portfolio-summary .summary-card { min-height: 92px; }
+}
