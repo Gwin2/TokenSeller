@@ -32,7 +32,7 @@ describe('SQLite app state store', () => {
         schemaVersion: 1,
         watchlist: ['BTCUSDT', 'ETHUSDT', 'SOLUSDT'],
         holdings: [],
-        portfolio: { baseCurrency: 'USD', assets: [] },
+        portfolio: { baseCurrency: 'RUB', assets: [] },
         settings: { theme: 'dark', quoteAsset: 'USDT' },
         strategies: [],
         paperAccounts: [],
