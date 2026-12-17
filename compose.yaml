@@ -5,6 +5,8 @@ services:
     build: .
     image: tokenseller:local
     restart: unless-stopped
+    environment:
+      TWELVEDATA_API_KEY: ${TWELVEDATA_API_KEY:-}
     ports:
       - "127.0.0.1:4173:4173"
     volumes:
