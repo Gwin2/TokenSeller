@@ -5,7 +5,6 @@ import { rsi } from '../domain/indicators';
 import { renderCandleChart, renderMacdChart, renderRsiChart } from './chart';
 
 const priceFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
-const quantityFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 8 });
 const feedLabels: Record<FeedState, string> = {
   connecting: 'Подключение', live: 'В реальном времени', polling: 'Обновление REST', stale: 'Данные устарели', error: 'Ошибка источника',
 };
@@ -26,16 +25,6 @@ export function createMarketView(
   let showSma = true;
   let showEma = true;
   let showBollinger = false;
-
-  function renderHoldingRows() {
-    if (!state.holdings.length) return '<tr><td colspan="7" class="empty-table">Позиции пока не добавлены. Введите количество и среднюю цену выше.</td></tr>';
-    return state.holdings.map((holding, index) => {
-      const ticker = tickers.get(holding.symbol);
-      const value = ticker ? ticker.lastPrice * holding.quantity : undefined;
-      const pnl = ticker ? (ticker.lastPrice - holding.averageEntry) * holding.quantity : undefined;
-      return `<tr><td class="watch-name">${holding.symbol.slice(0, -4)}<small>/USDT</small></td><td>${quantityFormat.format(holding.quantity)}</td><td>${priceFormat.format(holding.averageEntry)}</td><td data-holding-price="${index}">${ticker ? priceFormat.format(ticker.lastPrice) : '—'}</td><td data-holding-value="${index}">${value === undefined ? '—' : `${priceFormat.format(value)} USDT`}</td><td data-holding-pnl="${index}" class="${pnl === undefined ? 'muted' : pnl >= 0 ? 'positive' : 'negative'}">${pnl === undefined ? '—' : `${pnl >= 0 ? '+' : ''}${priceFormat.format(pnl)} USDT`}</td><td><button class="remove-holding" type="button" data-remove-holding="${index}" aria-label="Удалить позицию ${holding.symbol}">×</button></td></tr>`;
-    }).join('');
-  }
 
   function render() {
     container.innerHTML = `
@@ -93,14 +82,7 @@ export function createMarketView(
         <section class="panel indicator-panel"><div class="panel-heading"><h2>MACD <span class="indicator-period">12 · 26 · 9</span></h2><strong data-macd-value>—</strong></div><div data-macd-chart class="mini-chart"><div class="chart-empty small-empty">Ожидаем свечи</div></div><div class="indicator-scale"><span>Линия MACD</span><span>Сигнальная линия</span></div></section>
       </div>
 
-      <section class="panel portfolio-panel" id="portfolio"><div class="panel-heading"><h2>Ручной портфель</h2><strong class="portfolio-total" data-portfolio-total>— USDT</strong></div>
-        <form class="holding-form" data-form="holding"><label>Актив<select name="symbol">${state.watchlist.map((symbol) => `<option value="${symbol}">${symbol}</option>`).join('')}</select></label><label>Количество<input name="quantity" type="number" min="0.00000001" step="any" placeholder="0.00" required/></label><label>Средняя цена, USDT<input name="averageEntry" type="number" min="0.00000001" step="any" placeholder="0.00" required/></label><button class="button button-accent" type="submit">＋ Добавить позицию</button></form>
-        <div class="table-scroll"><table class="holdings-table"><thead><tr><th>АКТИВ</th><th>КОЛИЧЕСТВО</th><th>СРЕДНЯЯ ЦЕНА</th><th>ТЕКУЩАЯ ЦЕНА</th><th>ОЦЕНКА</th><th>НЕРЕАЛИЗОВАННЫЙ P&L</th><th></th></tr></thead><tbody data-holdings>
-          ${renderHoldingRows()}
-        </tbody></table></div>
-      </section>
-
-      <div class="market-disclaimer"><span>Данные: Binance Spot public API</span><span>Оценка портфеля основана на последних полученных котировках</span></div>
+      <div class="market-disclaimer"><span>Данные: Binance Spot public API</span></div>
       <div class="toast" role="status" aria-live="polite"></div>
     `;
 
@@ -146,37 +128,11 @@ export function createMarketView(
         return { ...current, watchlist: remaining };
       });
     }));
-    container.querySelector('[data-form="holding"]')?.addEventListener('submit', (event) => {
-      event.preventDefault();
-      const form = event.currentTarget as HTMLFormElement;
-      const symbol = (form.elements.namedItem('symbol') as HTMLSelectElement).value;
-      const quantity = Number((form.elements.namedItem('quantity') as HTMLInputElement).value);
-      const averageEntry = Number((form.elements.namedItem('averageEntry') as HTMLInputElement).value);
-      if (!Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(averageEntry) || averageEntry <= 0) {
-        return showToast('Количество и средняя цена должны быть положительными числами.');
-      }
-      void save((current) => ({ ...current, holdings: [...current.holdings, { symbol, quantity, averageEntry }] }));
-    });
-    container.querySelector('[data-holdings]')?.addEventListener('click', (event) => {
-      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-remove-holding]');
-      if (!button) return;
-      const index = Number(button.dataset.removeHolding);
-      const holding = state.holdings[index];
-      if (!holding) return;
-      button.disabled = true;
-      void save((current) => {
-        const latest = current.holdings[index];
-        if (!latest || latest.symbol !== holding.symbol || latest.quantity !== holding.quantity ||
-            latest.averageEntry !== holding.averageEntry) throw new Error('Позиции изменились. Повторите удаление.');
-        return { ...current, holdings: current.holdings.filter((_, position) => position !== index) };
-      }).finally(() => { if (button.isConnected) button.disabled = false; });
-    });
     container.querySelector('[data-action="refresh"]')?.addEventListener('click', () => {
       void Promise.all(state.watchlist.map(refreshTicker));
       void loadChart();
     });
     drawChart();
-    updatePortfolio();
   }
 
   function drawChart() {
@@ -258,7 +214,6 @@ export function createMarketView(
       const selectedChange = container.querySelector<HTMLElement>('[data-selected-change]');
       if (selectedChange) selectedChange.textContent = `${change} за 24 ч`;
     }
-    updatePortfolio();
   }
 
   function updateStatus(symbol: string, status: FeedState, message?: string) {
@@ -274,30 +229,6 @@ export function createMarketView(
     if (source && symbol === selectedSymbol) source.textContent = message || feedLabels[status];
   }
 
-  function updatePortfolio() {
-    let total = 0;
-    state.holdings.forEach((holding, index) => {
-      const ticker = tickers.get(holding.symbol);
-      const price = ticker?.lastPrice;
-      const value = price === undefined ? undefined : price * holding.quantity;
-      const pnl = price === undefined ? undefined : (price - holding.averageEntry) * holding.quantity;
-      if (value !== undefined) total += value;
-      const priceEl = container.querySelector<HTMLElement>(`[data-holding-price="${index}"]`);
-      const valueEl = container.querySelector<HTMLElement>(`[data-holding-value="${index}"]`);
-      const pnlEl = container.querySelector<HTMLElement>(`[data-holding-pnl="${index}"]`);
-      if (priceEl) priceEl.textContent = price === undefined ? '—' : priceFormat.format(price);
-      if (valueEl) valueEl.textContent = value === undefined ? '—' : `${priceFormat.format(value)} USDT`;
-      if (pnlEl) {
-        pnlEl.textContent = pnl === undefined ? '—' : `${pnl >= 0 ? '+' : ''}${priceFormat.format(pnl)} USDT`;
-        pnlEl.classList.toggle('positive', pnl !== undefined && pnl >= 0);
-        pnlEl.classList.toggle('negative', pnl !== undefined && pnl < 0);
-        pnlEl.classList.toggle('muted', pnl === undefined);
-      }
-    });
-    const totalEl = container.querySelector<HTMLElement>('[data-portfolio-total]');
-    if (totalEl) totalEl.textContent = state.holdings.length ? `${priceFormat.format(total)} USDT` : '— USDT';
-  }
-
   async function save(change: StateChange) {
     try {
       state = await onStateChange(change);
@@ -306,7 +237,7 @@ export function createMarketView(
       for (const stop of feeds.values()) stop();
       feeds.clear();
       render();
-      for (const symbol of new Set([...state.watchlist, ...state.holdings.map((holding) => holding.symbol)])) void refreshTicker(symbol);
+      for (const symbol of state.watchlist) void refreshTicker(symbol);
       void loadChart();
     } catch (error) {
       showToast(error instanceof Error ? error.message : 'Не удалось сохранить изменения.');
@@ -322,7 +253,7 @@ export function createMarketView(
   }
 
   render();
-  for (const symbol of new Set([...state.watchlist, ...state.holdings.map((holding) => holding.symbol)])) void refreshTicker(symbol);
+  for (const symbol of state.watchlist) void refreshTicker(symbol);
   void loadChart();
   return () => {
     for (const stop of feeds.values()) stop();
