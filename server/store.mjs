@@ -9,6 +9,7 @@ export function defaultAppState() {
     schemaVersion: 1,
     watchlist: ['BTCUSDT', 'ETHUSDT', 'SOLUSDT'],
     holdings: [],
+    portfolio: { baseCurrency: 'RUB', assets: [] },
     settings: { theme: 'dark', quoteAsset: 'USDT' },
     strategies: [],
     paperAccounts: [],
@@ -16,7 +17,10 @@ export function defaultAppState() {
 }
 
 const symbolPattern = /^(?!USDT)[A-Z0-9]{2,20}USDT$/;
-const rootKeys = ['schemaVersion', 'watchlist', 'holdings', 'settings', 'strategies', 'paperAccounts'];
+const rootKeys = ['schemaVersion', 'watchlist', 'holdings', 'portfolio', 'settings', 'strategies', 'paperAccounts'];
+const assetTypes = ['crypto', 'stock', 'etf', 'bond', 'cash', 'real-estate', 'other'];
+const assetCurrencies = ['USD', 'EUR', 'RUB', 'USDT'];
+const quoteSources = ['manual', 'binance', 'moex', 'twelve-data'];
 
 function isRecord(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value) &&
@@ -74,6 +78,59 @@ export function validateAppState(state) {
     }
     assertFinitePositive(holding.quantity, 'holding quantity');
     assertFinitePositive(holding.averageEntry, 'holding averageEntry');
+  }
+  if (state.portfolio !== undefined) {
+    if (!isRecord(state.portfolio)) throw new TypeError('portfolio must be an object');
+    assertOnlyKeys(state.portfolio, ['baseCurrency', 'assets', 'targetWeights'], 'portfolio');
+    if (!['USD', 'EUR', 'RUB'].includes(state.portfolio.baseCurrency)) {
+      throw new TypeError('portfolio baseCurrency is invalid');
+    }
+    if (!Array.isArray(state.portfolio.assets) || state.portfolio.assets.length > 200) {
+      throw new TypeError('portfolio assets must be an array of at most 200 positions');
+    }
+    const ids = new Set();
+    for (const asset of state.portfolio.assets) {
+      if (!isRecord(asset)) throw new TypeError('portfolio asset must be an object');
+      assertOnlyKeys(asset, ['id', 'type', 'name', 'symbol', 'currency', 'quantity', 'averageEntry', 'currentPrice', 'quoteSource'], 'portfolio asset');
+      if (typeof asset.id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(asset.id) || ids.has(asset.id)) {
+        throw new TypeError('portfolio asset id must be unique');
+      }
+      ids.add(asset.id);
+      if (!assetTypes.includes(asset.type) || !assetCurrencies.includes(asset.currency) || !quoteSources.includes(asset.quoteSource)) {
+        throw new TypeError('portfolio asset type, currency or quote source is invalid');
+      }
+      if (typeof asset.name !== 'string' || !asset.name.trim() || asset.name.length > 100 ||
+          typeof asset.symbol !== 'string' || !/^[A-Z0-9._:-]{0,32}$/.test(asset.symbol)) {
+        throw new TypeError('portfolio asset name or symbol is invalid');
+      }
+      assertFinitePositive(asset.quantity, 'portfolio asset quantity');
+      assertFinitePositive(asset.averageEntry, 'portfolio asset averageEntry');
+      assertFinitePositive(asset.currentPrice, 'portfolio asset currentPrice');
+      if (asset.type === 'cash' && (asset.quoteSource !== 'manual' || asset.averageEntry !== 1 || asset.currentPrice !== 1)) {
+        throw new TypeError('cash must use manual unit valuation');
+      }
+      if (asset.quoteSource === 'binance' && (asset.type !== 'crypto' || asset.currency !== 'USDT' || !symbolPattern.test(asset.symbol))) {
+        throw new TypeError('Binance assets must be crypto USDT pairs');
+      }
+      if (asset.quoteSource === 'moex' && (!['stock', 'etf', 'bond'].includes(asset.type) || asset.currency !== 'RUB' || !asset.symbol)) {
+        throw new TypeError('MOEX assets must be RUB securities with a symbol');
+      }
+      if (asset.quoteSource === 'twelve-data' && (!['stock', 'etf', 'bond'].includes(asset.type) || asset.currency === 'USDT' || !asset.symbol)) {
+        throw new TypeError('Twelve Data assets must be listed securities with a symbol');
+      }
+      if (['real-estate', 'other'].includes(asset.type) && asset.quoteSource !== 'manual') {
+        throw new TypeError('unlisted assets require manual valuation');
+      }
+    }
+    if (state.portfolio.targetWeights !== undefined) {
+      const weights = state.portfolio.targetWeights;
+      if (!isRecord(weights) || Object.keys(weights).length !== state.portfolio.assets.length ||
+          Object.keys(weights).some((id) => !ids.has(id) || typeof weights[id] !== 'number' ||
+            !Number.isFinite(weights[id]) || weights[id] < 0 || weights[id] > 100) ||
+          Math.abs(Object.values(weights).reduce((sum, value) => sum + value, 0) - 100) > 0.01) {
+        throw new TypeError('portfolio target weights must cover all assets and total 100%');
+      }
+    }
   }
   if (!isRecord(state.settings)) throw new TypeError('settings must be an object');
   assertOnlyKeys(state.settings, ['theme', 'quoteAsset'], 'settings');
