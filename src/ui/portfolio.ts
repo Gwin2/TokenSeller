@@ -34,6 +34,7 @@ export function createPortfolioView(
   initialState: AppState,
   onStateChange: (change: StateChange) => Promise<AppState>,
 ) {
+  container.classList.add('portfolio-page');
   let state = initialState;
   let filter: AssetType | 'all' = 'all';
   let editingId: string | null = null;
@@ -438,5 +439,5 @@ export function createPortfolioView(
 
   render();
   void refresh();
-  return () => { refreshId += 1; controller.abort(); };
+  return () => { refreshId += 1; controller.abort(); container.classList.remove('portfolio-page'); };
 }
